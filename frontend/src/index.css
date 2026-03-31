@@ -1,0 +1,243 @@
+/* index.css — global styles for ARGUS (Automated Registry of Global User-accessible Streams) */
+
+@import 'leaflet/dist/leaflet.css';
+@import 'leaflet.markercluster/dist/MarkerCluster.css';
+@import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
+
+:root {
+  --bg-void:    #050608;
+  --bg-panel:   #080b0f;
+  --bg-surface: #0c1118;
+  --bg-hover:   #111922;
+  --border:     #1a2535;
+  --border-lit: #243447;
+  --accent:     #00d4ff;
+  --accent-dim: #0a7fa0;
+  --accent-glow: rgba(0, 212, 255, 0.15);
+  --amber:      #f5a623;
+  --amber-dim:  #7a5212;
+  --red:        #ff3b3b;
+  --green:      #00ff88;
+  --text-pri:   #c8dae8;
+  --text-sec:   #5a7a95;
+  --text-dim:   #6b8fa8;
+  --text-muted: #3e5e78;
+  --font-mono:  'Share Tech Mono', monospace;
+  --font-ui:    'Rajdhani', sans-serif;
+  --font-hud:   'Orbitron', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-void);
+  color: var(--text-pri);
+  font-family: var(--font-ui);
+  cursor: crosshair;
+}
+
+/* Scanline overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  /* translateZ promotes this to its own GPU compositor layer so it is never
+     redrawn when elements beneath it animate or change. Without this, every
+     pulse animation / DOM update forces the browser to composite this
+     full-viewport element on top of everything — the #1 source of jank on
+     low-power GPUs. */
+  transform: translateZ(0);
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 212, 255, 0.02) 2px,
+    rgba(0, 212, 255, 0.02) 4px
+  );
+}
+
+/* Leaflet overrides — dark map controls */
+.leaflet-control-zoom a {
+  background: var(--bg-panel) !important;
+  border-color: var(--border-lit) !important;
+  color: var(--text-sec) !important;
+  font-family: var(--font-mono) !important;
+}
+.leaflet-control-zoom a:hover {
+  background: var(--bg-hover) !important;
+  color: var(--accent) !important;
+}
+.leaflet-control-attribution {
+  background: rgba(5, 6, 8, 0.8) !important;
+  color: var(--text-dim) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+}
+.leaflet-control-attribution a { color: var(--text-dim) !important; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-lit); border-radius: 0; }
+
+/* ── Interactive controls ─────────────────────────────────────────────────────
+   CSS-based interaction states for all clickable elements. Inline styles
+   handle visual identity (color, size, border); these classes handle
+   behaviour (hover glow, active press, focus ring, disabled cursor).
+
+   Use filter: brightness() so states work against any inline color or border.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* All <button> elements — hud action buttons, boot buttons, chips, etc. */
+.hud-btn {
+  transition: filter 0.12s ease, transform 0.1s ease;
+}
+.hud-btn:hover:not(:disabled) {
+  filter: brightness(1.35);
+}
+.hud-btn:active:not(:disabled) {
+  filter: brightness(0.75);
+  transform: scale(0.97);
+}
+.hud-btn:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 3px;
+}
+.hud-btn:disabled {
+  cursor: not-allowed !important;
+}
+
+/* Clickable list rows */
+.hud-row {
+  transition: background 0.1s ease, filter 0.1s ease;
+  /* CSS-based virtualization: the browser skips layout + paint for rows that
+     are outside the scroll viewport. The intrinsic-block-size tells it how
+     much space to reserve for hidden rows so the scrollbar stays accurate.
+     ~44px matches the actual rendered row height (8px top+bottom padding +
+     two lines of mono text at ~14px each). */
+  content-visibility: auto;
+  contain-intrinsic-block-size: 44px;
+}
+.hud-row:hover {
+  background: var(--bg-hover);
+  filter: brightness(1.15);
+}
+.hud-row:active {
+  filter: brightness(0.9);
+}
+
+/* Drag separators */
+.hud-sep {
+  transition: background 0.1s ease;
+}
+.hud-sep:hover {
+  background: var(--accent-dim) !important;
+}
+.hud-sep:active {
+  background: var(--accent) !important;
+}
+
+/* Text inputs */
+.hud-input {
+  transition: border-color 0.12s ease;
+}
+.hud-input:focus {
+  border-color: var(--accent-dim) !important;
+  outline: none !important;
+}
+
+/* Blinking cursor utility */
+@keyframes blink { 0%, 100% { opacity: 1 } 50% { opacity: 0 } }
+.blink { animation: blink 1s step-end infinite; }
+
+/* Pulsing dot */
+@keyframes pulse-dot { 0%, 100% { opacity: 1 } 50% { opacity: 0.25 } }
+
+/* Horizontal scan sweep */
+@keyframes scan-h {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+/* Vertical scan sweep (feed acquisition) — transform+opacity only for GPU compositing */
+@keyframes scan-v {
+  0%   { transform: translateY(0);     opacity: 0; }
+  6%   { opacity: 1; }
+  88%  { opacity: 0.7; }
+  100% { transform: translateY(500px); opacity: 0; }
+}
+
+/* Feed-acquisition loading overlay corners */
+.feed-corner { position: absolute; width: 10px; height: 10px; }
+.feed-corner-tl { top: 8px; left: 8px;     border-top:    1px solid var(--accent); border-left:  1px solid var(--accent); }
+.feed-corner-tr { top: 8px; right: 8px;    border-top:    1px solid var(--accent); border-right: 1px solid var(--accent); }
+.feed-corner-bl { bottom: 8px; left: 8px;  border-bottom: 1px solid var(--accent); border-left:  1px solid var(--accent); }
+.feed-corner-br { bottom: 8px; right: 8px; border-bottom: 1px solid var(--accent); border-right: 1px solid var(--accent); }
+
+.feed-scan-line {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--accent) 25%, var(--accent) 75%, transparent 100%);
+  box-shadow: 0 0 10px var(--accent), 0 0 24px rgba(0, 212, 255, 0.25);
+  animation: scan-v 1.8s linear infinite;
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 3;
+}
+
+/* Ring ripple for map pins */
+@keyframes ripple {
+  0%   { transform: translate(-50%, -50%) scale(0.6); opacity: 0.8; }
+  100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
+}
+
+/* ── Map markers ──────────────────────────────────────────────────────────── */
+
+.argus-pin {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--amber);
+  background: rgba(245, 166, 35, 0.2);
+}
+.argus-pin--stream {
+  border-color: var(--green);
+  background: rgba(0, 255, 136, 0.2);
+}
+.argus-pin--selected {
+  border-color: var(--accent);
+  background: rgba(0, 212, 255, 0.2);
+  box-shadow: 0 0 14px var(--accent);
+}
+.argus-pin__ripple {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  opacity: 0;
+  animation: ripple 1.6s ease-out infinite;
+}
+
+/* Cluster badge */
+.argus-cluster {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-panel);
+  border: 1px solid var(--accent-dim);
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--accent);
+  letter-spacing: 1px;
+}

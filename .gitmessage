@@ -1,0 +1,13 @@
+# <type>: <short summary> (max 72 chars)
+#
+# Types: feat | fix | refactor | test | docs | chore
+#
+# Examples:
+#   feat: add Shodan source plugin
+#   fix: handle empty stream URL in frame fetch
+#   docs: update AI configuration table
+#
+# Optional body — wrap at 72 chars. Explain *why*, not what.
+#
+# To use this template:
+#   git config commit.template .gitmessage

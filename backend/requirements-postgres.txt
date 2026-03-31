@@ -1,0 +1,8 @@
+# PostgreSQL driver — install in addition to requirements.txt when using PostgreSQL.
+# Not needed for the default SQLite setup.
+#
+#   pip install -r requirements.txt -r requirements-postgres.txt
+#
+# Or with Docker: run `docker compose --profile postgres up --build`
+# (the backend image already installs this via its Dockerfile if you need it).
+psycopg2-binary==2.9.10
