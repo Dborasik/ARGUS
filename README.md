@@ -13,9 +13,7 @@
 ![AI](https://img.shields.io/badge/AI-OpenAI%20Vision-7c3aed)
 ![data](https://img.shields.io/badge/data-insecam-dc2626)
 
-<!-- SCREENSHOT: full app view — map with pins, camera list, detail panel -->
-<!-- Drop a screenshot here once captured. e.g.: -->
-<!-- ![ARGUS UI](docs/screenshot-main.png) -->
+![ARGUS UI](docs/screenshot-main.png)
 
 </div>
 
